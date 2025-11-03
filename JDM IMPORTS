@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>JapanCarExport — Used Cars From Japan</title>
+  <meta name="description" content="We export inspected used cars from Japan to buyers worldwide. View inventory and request shipping quotes." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <h1 class="brand">JapanCarExport</h1>
+      <nav>
+        <a href="#inventory">Inventory</a>
+        <a href="#process">Import Process</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="hero" class="wrap">
+      <div class="hero-grid">
+        <div>
+          <h2>Quality used cars from Japan. Shipped worldwide.</h2>
+          <p>Reliable inspection. Clear pricing. Global shipping options. Pay by bank transfer, PayPal or escrow.</p>
+          <a class="btn" href="#inventory">See Inventory</a>
+        </div>
+        <div class="hero-image">
+          <img src="https://via.placeholder.com/560x320?text=Japanese+Cars" alt="Japanese cars" />
+        </div>
+      </div>
+    </section>
+
+    <section id="inventory" class="wrap">
+      <h2>Inventory</h2>
+      <p class="muted">Click a car for full details and to request a quote.</p>
+      <div id="cars-grid" class="grid"></div>
+    </section>
+
+    <section id="process" class="wrap">
+      <h2>Import Process</h2>
+      <ol>
+        <li>Choose a car and request a quote.</li>
+        <li>We confirm availability and inspection report.</li>
+        <li>Pay deposit. We arrange export paperwork and shipping.</li>
+        <li>Ship to your port. You clear customs locally and pick up.</li>
+      </ol>
+      <p class="muted">Typical ship time: 2–6 weeks depending on destination and route.</p>
+    </section>
+
+    <section id="about" class="wrap">
+      <h2>About Us</h2>
+      <p>We source inspected vehicles from Japanese auctions and dealers. Vehicles are graded and photographed. We provide complete export documentation.</p>
+    </section>
+
+    <section id="contact" class="wrap">
+      <h2>Contact / Request Quote</h2>
+      <form id="contact-form" action="https://formspree.io/f/your-form-id" method="POST">
+        <label>
+          Your name
+          <input name="name" required />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" required />
+        </label>
+        <label>
+          Message (include vehicle ID if quoting)
+          <textarea name="message" rows="4" required></textarea>
+        </label>
+        <button class="btn" type="submit">Send</button>
+        <p class="muted small">Replace the Formspree URL with your endpoint or use a mailto: link if you prefer.</p>
+      </form>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <small>© <span id="year"></span> JapanCarExport — Exporting vehicles from Japan worldwide.</small>
+    </div>
+  </footer>
+
+  <!-- Vehicle detail modal -->
+  <div id="modal" class="modal" aria-hidden="true">
+    <div class="modal-content">
+      <button id="modal-close" class="modal-close">Close</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+  // Load year
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Fetch inventory and render cards
+  async function loadInventory() {
+    try {
+      const res = await fetch('inventory.json');
+      const cars = await res.json();
+      const grid = document.getElementById('cars-grid');
+      if (!cars.length) grid.innerHTML = '<p class="muted">No cars currently listed.</p>';
+      cars.forEach(car => {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <img src="${car.image || 'https://via.placeholder.com/400x240?text=Car'}" alt="${car.title}" />
+          <div class="card-body">
+            <h3>${car.title}</h3>
+            <p class="muted">Grade: ${car.grade || 'N/A'} • Year: ${car.year || 'N/A'}</p>
+            <p class="price">${car.price ? car.price + ' USD' : 'Price on request'}</p>
+            <div class="card-actions">
+              <button class="btn small" data-id="${car.id}">View</button>
+              <a class="btn outline small" href="#contact" onclick="prefillContact('${car.id}', '${car.title}')">Request Quote</a>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+
+      // Add view handlers
+      document.querySelectorAll('.card .btn').forEach(b => {
+        b.addEventListener('click', e => {
+          const id = e.currentTarget.dataset.id;
+          const car = cars.find(c => c.id === id);
+          openModal(car);
+        });
+      });
+    } catch (err) {
+      console.error(err);
+      document.getElementById('cars-grid').innerHTML = '<p class="muted">Failed to load inventory.</p>';
+    }
+  }
+
+  function openModal(car) {
+    const modal = document.getElementById('modal');
+    const body = document.getElementById('modal-body');
+    body.innerHTML = `
+      <h3>${car.title}</h3>
+      <img class="modal-img" src="${car.image || 'https://via.placeholder.com/560x320?text=Car'}" alt="${car.title}" />
+      <p><strong>Price:</strong> ${car.price ? car.price + ' USD' : 'On request'}</p>
+      <p><strong>Grade:</strong> ${car.grade || 'N/A'} • <strong>Year:</strong> ${car.year || 'N/A'}</p>
+      <p><strong>Mileage:</strong> ${car.mileage || 'N/A'}</p>
+      <p><strong>Specs:</strong> ${car.specs || 'N/A'}</p>
+      <p><strong>Notes:</strong> ${car.notes || 'N/A'}</p>
+      <a class="btn" href="#contact" onclick="prefillContact('${car.id}', '${car.title}')">Request Quote</a>
+    `;
+    modal.setAttribute('aria-hidden','false');
+    modal.classList.add('open');
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('modal');
+    modal.setAttribute('aria-hidden','true');
+    modal.classList.remove('open');
+  }
+
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  document.getElementById('modal').addEventListener('click', (e) => {
+    if (e.target === e.currentTarget) closeModal();
+  });
+
+  function prefillContact(id, title) {
+    const form = document.getElementById('contact-form');
+    const msg = form.querySelector('textarea[name="message"]');
+    msg.value = `Requesting quote for ${title} (ID: ${id}) — Please include shipping estimate to my port.`;
+  }
+
+  loadInventory();
+  </script>
+</body>
+</html>
+:root{--max-width:1100px;--accent:#146;--muted:#666}
+*{box-sizing:border-box}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;margin:0;color:#111;line-height:1.4}
+.wrap{max-width:var(--max-width);margin:0 auto;padding:24px}
+.site-header{background:#fff;border-bottom:1px solid #eee}
+.site-header .wrap{display:flex;align-items:center;justify-content:space-between}
+.brand{margin:0;font-size:1.25rem;letter-spacing:.5px}
+.site-header nav a{margin-left:14px;text-decoration:none;color:var(--muted)}
+#hero{padding:28px 0}
+.hero-grid{display:grid;grid-template-columns:1fr 420px;gap:20px;align-items:center}
+.hero-image img{width:100%;height:auto;border-radius:6px}
+.btn{display:inline-block;padding:10px 14px;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;border:none;cursor:pointer}
+.btn.outline{background:transparent;border:1px solid #ccc;color:#111}
+.btn.small{padding:6px 8px;font-size:.9rem}
+.muted{color:var(--muted)}
+.small{font-size:.85rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:12px}
+.card{border:1px solid #e9e9e9;border-radius:8px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.card img{width:100%;height:160px;object-fit:cover}
+.card-body{padding:12px}
+.price{font-weight:600;margin-top:8px}
+.card-actions{display:flex;gap:8px;margin-top:12px}
+.site-footer{border-top:1px solid #eee;padding:18px 0;text-align:center;color:var(--muted)}
+
+.modal{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.45);padding:20px;z-index:60}
+.modal.open{display:flex}
+.modal-content{background:#fff;border-radius:8px;max-width:900px;width:100%;padding:18px;position:relative}
+.modal-close{position:absolute;right:12px;top:12px;border:none;background:transparent;cursor:pointer}
+.modal-img{width:100%;height:auto;border-radius:6px;margin-top:10px}
+
+/* Forms */
+form label{display:block;margin-bottom:10px}
+form input, form textarea{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px;margin-top:6px}
+
+/* Responsive */
+@media(max-width:880px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero-image{order:-1}
+}
+[
+  {
+    "id": "JX1001",
+    "title": "2016 Toyota Prius S",
+    "year": "2016",
+    "grade": "4.0",
+    "mileage": "82,000 km",
+    "price": "7800",
+    "image": "https://via.placeholder.com/600x360?text=Toyota+Prius+2016",
+    "specs": "Hybrid, Auto, RHD",
+    "notes": "Clean interior, recent service"
+  },
+  {
+    "id": "JX1002",
+    "title": "2014 Nissan Serena",
+    "year": "2014",
+    "grade": "3.5",
+    "mileage": "95,000 km",
+    "price": "6200",
+    "image": "https://via.placeholder.com/600x360?text=Nissan+Serena+2014",
+    "specs": "7-seater, Auto, RHD",
+    "notes": "Minor exterior blemishes"
+  },
+  {
+    "id": "JX1003",
+    "title": "2018 Subaru Forester",
+    "year": "2018",
+    "grade": "4.5",
+    "mileage": "60,000 km",
+    "price": "14500",
+    "image": "https://via.placeholder.com/600x360?text=Subaru+Forester+2018",
+    "specs": "AWD, Auto, RHD",
+    "notes": "One owner, full service history"
+  }
+]
